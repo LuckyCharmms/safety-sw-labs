@@ -1,0 +1,26 @@
+node_modules/
+sessions.json
+logs/
+.DS_Store
+Лабораторні роботи (oauth2).pdf
+.env
+*.env
+lab2/tokens/
+lab2/own_tenant_ids.json
+.kpi_secret
+__pycache__/
+lab3/outputs/tokens.json
+.env
+
+# службові файли для підготовки звітів (лишаються лише код і PDF-звіти)
+screenshots/
+outputs/
+out/
+make_evidence.py
+report.html
+*.log
+lab2/logins.json
+lab*/report/*
+!lab*/report/*.pdf
+rgr/report/*
+!rgr/report/*.pdf

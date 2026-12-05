@@ -1,0 +1,20 @@
+{
+  "name": "safety-sw-lab1",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Лабораторна робота 1: Basic, Forms, Token та JWT авторизація",
+  "scripts": {
+    "basic": "node basic_auth/index.js",
+    "forms": "cd forms_auth && node index.js",
+    "token": "cd token_auth && node index.js",
+    "jwt": "cd token_jwt_auth && node index.js"
+  },
+  "dependencies": {
+    "body-parser": "^2.4.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "on-finished": "^2.4.2",
+    "uuid": "^14.0.3"
+  }
+}
