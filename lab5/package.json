@@ -1,0 +1,13 @@
+{
+  "name": "safety-sw-lab5",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Лабораторна робота 5: перевірка підпису JWT (RS256, /pem) та шифрування payload (JWE)",
+  "scripts": {
+    "start": "node --env-file=.env token_auth_verify/index.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "jose": "^6.3.1"
+  }
+}
