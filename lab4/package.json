@@ -1,0 +1,12 @@
+{
+  "name": "safety-sw-lab4",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Лабораторна робота 4: token_auth з авторизацією через Auth0 (password grant, refresh-token)",
+  "scripts": {
+    "start": "node --env-file=.env token_auth_auth0/index.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
