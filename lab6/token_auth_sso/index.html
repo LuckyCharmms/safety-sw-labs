@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Login</title>
+        <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    </head>
+
+    <body>
+        <main id="main-holder">
+            <a href="/logout" id="logout">Logout</a>
+
+            <h1 id="login-header">Login</h1>
+
+            <div id="login-error-msg-holder"></div>
+
+            <a id="sso-login" href="/login">Login with Auth0</a>
+            <div id="status"></div>
+            <pre id="events"></pre>
+
+        </main>
+    </body>
+
+
+    <style>
+        html {
+            height: 100%;
+        }
+
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            display: grid;
+            justify-items: center;
+            align-items: center;
+            background-color: #3a3a3a;
+        }
+
+        #logout {
+            opacity: 0;
+        }
+
+        #main-holder {
+            width: 50%;
+            height: 70%;
+            display: grid;
+            justify-items: center;
+            align-items: center;
+            background-color: white;
+            border-radius: 7px;
+            box-shadow: 0px 0px 5px 2px black;
+        }
+
+        #login-error-msg-holder {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            justify-items: center;
+            align-items: center;
+        }
+
+        #login-error-msg {
+            width: 23%;
+            text-align: center;
+            margin: 0;
+            padding: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #8a0000;
+            border: 1px solid #8a0000;
+            background-color: #e58f8f;
+            opacity: 0;
+        }
+
+        #error-msg-second-line {
+            display: block;
+        }
+
+        #status {
+            font-size: 13px;
+            color: #333;
+        }
+
+        #events:empty {
+            display: none;
+        }
+
+        #events {
+            width: 90%;
+            max-height: 120px;
+            overflow: auto;
+            margin: 0;
+            padding: 6px;
+            font-size: 11px;
+            background: #111;
+            color: #9f9;
+            border-radius: 4px;
+        }
+    </style>
+
+    <script>
+        const ssoLogin = document.getElementById("sso-login");
+        const logoutLink = document.getElementById("logout");
+        const statusLine = document.getElementById("status");
+        const events = document.getElementById("events");
+
+        let refreshBeforeSeconds = 300;
+        let refreshing = false;
+
+        function getSession() {
+            try {
+                return JSON.parse(sessionStorage.getItem('session'));
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveSession(session) {
+            sessionStorage.setItem('session', JSON.stringify(session));
+        }
+
+        function remainingSeconds(session) {
+            return session.expires_at - Math.floor(Date.now() / 1000);
+        }
+
+        function note(text) {
+            events.textContent += `[${new Date().toLocaleTimeString()}] ${text}\n`;
+            events.scrollTop = events.scrollHeight;
+        }
+
+        async function ensureFreshToken() {
+            const session = getSession();
+            if (!session || refreshing) {
+                return session;
+            }
+
+            const remaining = remainingSeconds(session);
+            if (remaining > refreshBeforeSeconds) {
+                return session;
+            }
+
+            refreshing = true;
+            note(`Токен спливає через ${remaining} с (поріг ${refreshBeforeSeconds} с): оновлюю через refresh_token`);
+            try {
+                const response = await axios.post('/api/refresh', { refresh_token: session.refresh_token });
+                saveSession(response.data);
+                note(`Отримано новий токен, він діятиме ще ${remainingSeconds(response.data)} с`);
+                return response.data;
+            } catch (e) {
+                note('Не вдалося оновити токен: потрібен повторний вхід');
+                sessionStorage.removeItem('session');
+                return null;
+            } finally {
+                refreshing = false;
+            }
+        }
+
+        function showStatus() {
+            const session = getSession();
+            if (session) {
+                statusLine.textContent = `Токен діє ще ${remainingSeconds(session)} с`;
+            }
+        }
+
+        async function showUser() {
+            const session = await ensureFreshToken();
+            if (!session) {
+                return;
+            }
+
+            try {
+                const response = await axios.get('/', {
+                    headers: { Authorization: `Bearer ${session.access_token}` }
+                });
+                const { username } = response.data;
+                if (username) {
+                    const mainHolder = document.getElementById("main-holder");
+                    const loginHeader = document.getElementById("login-header");
+
+                    ssoLogin.remove();
+                    loginHeader.remove();
+
+                    mainHolder.prepend(`Hello ${username}`);
+                    logoutLink.style.opacity = 1;
+                    showStatus();
+                }
+            } catch (e) {
+                note(`Сервер відхилив токен: ${e.response ? e.response.data.error : e.message}`);
+                sessionStorage.removeItem('session');
+            }
+        }
+
+        logoutLink.addEventListener("click", (e) => {
+            e.preventDefault();
+            sessionStorage.removeItem('session');
+            location.reload();
+        });
+
+        (async () => {
+            const config = await axios.get('/api/config');
+            refreshBeforeSeconds = config.data.refreshBeforeSeconds;
+            if (getSession()) {
+                note(`Токен отримано через Authorization Code flow; поріг оновлення: ${refreshBeforeSeconds} с`);
+                await showUser();
+                setInterval(async () => {
+                    await ensureFreshToken();
+                    showStatus();
+                }, 5000);
+            }
+        })();
+    </script>
+</html>
